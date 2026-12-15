@@ -1,0 +1,71 @@
+name: CI
+
+on:
+  push:
+    branches:
+      - main
+  pull_request:
+    branches:
+      - main
+
+permissions: {}
+
+jobs:
+  tests:
+    name: tests (WordPress ${{ matrix.wordpress-version }})
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    strategy:
+      fail-fast: false
+      matrix:
+        wordpress-version:
+          - '7.0.0'
+          - 'latest'
+    env:
+      WP_TESTS_DIR: /tmp/wordpress-tests-lib
+      WP_CORE_DIR: /tmp/wordpress/
+      WP_VERSION: ${{ matrix.wordpress-version }}
+    services:
+      mysql:
+        image: mysql:5.7
+        env:
+          MYSQL_ALLOW_EMPTY_PASSWORD: 'yes'
+        ports:
+          - 3306:3306
+        options: >-
+          --health-cmd="mysqladmin ping"
+          --health-interval=10s
+          --health-timeout=5s
+          --health-retries=5
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - uses: shivammathur/setup-php@eb7c497e18156a6bbabfef1d3a82760b9eda3962 # 2.40.0
+        with:
+          php-version: '7.4'
+          tools: composer
+          coverage: none
+          # testWpDieParameters inspects exception trace arguments, which
+          # the default "production" ini would strip.
+          ini-values: zend.exception_ignore_args=Off
+
+      - name: Install dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y subversion default-mysql-client
+          composer install --no-progress
+
+      - name: Run tests
+        run: |
+          rm -rf "$WP_TESTS_DIR" "$WP_CORE_DIR"
+          bash bin/install-wp-tests.sh wordpress_test root '' 127.0.0.1 "$WP_VERSION"
+          ./vendor/bin/phpunit
+          WP_MULTISITE=1 ./vendor/bin/phpunit
+
+      - name: Build plugin
+        run: |
+          make
+          test -f addons-wp-headless.zip
