@@ -1,6 +1,6 @@
 # addons-wp-headless
 
-[![CircleCI](https://circleci.com/gh/mozilla/addons-wp-headless.svg?style=svg)](https://circleci.com/gh/mozilla/addons-wp-headless)
+[![CI](https://github.com/mozilla/addons-wp-headless/actions/workflows/ci.yml/badge.svg)](https://github.com/mozilla/addons-wp-headless/actions/workflows/ci.yml)
 
 A WordPress plugin for the AMO blog.
 
